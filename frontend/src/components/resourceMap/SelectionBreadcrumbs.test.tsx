@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { GraphNode } from './graph/graphModel';
 import { SelectionBreadcrumbs } from './SelectionBreadcrumbs';
@@ -142,5 +143,32 @@ describe('SelectionBreadcrumbs', () => {
     );
 
     expect(container.querySelector('[aria-label=""]')).toBeInTheDocument();
+  });
+
+  it('uses text.secondary color instead of reduced opacity for subtitle contrast', () => {
+    const theme = createTheme();
+    const graph: GraphNode = {
+      id: 'root',
+      nodes: [
+        {
+          id: 'ns-1',
+          label: 'default',
+          subtitle: 'Namespace',
+          nodes: [{ id: 'pod-1', label: 'nginx-pod', subtitle: 'Pod' }],
+        },
+      ],
+    };
+
+    render(
+      <ThemeProvider theme={theme}>
+        <SelectionBreadcrumbs graph={graph} selectedNodeId="pod-1" onNodeClick={vi.fn()} />
+      </ThemeProvider>
+    );
+
+    for (const subtitleText of ['Namespace', 'Pod']) {
+      const subtitleStyle = window.getComputedStyle(screen.getByText(subtitleText));
+      expect(subtitleStyle.opacity).not.toBe('0.7');
+      expect(subtitleStyle.color).toBe('rgba(0, 0, 0, 0.6)');
+    }
   });
 });
